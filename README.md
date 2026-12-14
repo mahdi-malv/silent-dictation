@@ -4,36 +4,7 @@ Silent Dictation is a macOS menu bar app that inserts text as you silently mouth
 
 ## Install
 
-Silent Dictation requires an Apple Silicon Mac with macOS 15 or later.
-
-1. Download the DMG from [GitHub Releases](https://github.com/mahdi-malv/silent-dictation/releases) and drag **Silent Dictation** into Applications.
-2. Clone this repository into `~/Library/Application Support/Silent Dictation` and check out the tag that matches the DMG. For example, for `SilentDictation-0.0.1.dmg`:
-
-   ```sh
-   git clone --branch 0.0.1 https://github.com/mahdi-malv/silent-dictation.git \
-     "$HOME/Library/Application Support/Silent Dictation"
-   cd "$HOME/Library/Application Support/Silent Dictation"
-   ```
-
-3. Install `uv` and the Swift toolchain. From the checkout, download the local recognition runtime and models:
-
-   ```sh
-   bash setup-benchmark.sh
-   ```
-
-4. Set up the modes you want to use:
-
-   - **Lips** requires a personal calibration. Install FFmpeg, then record the prompts and calibrate. Allow Terminal to use your camera if macOS asks.
-
-     ```sh
-     python3 benchmark.py record calibration
-     python3 benchmark.py calibrate
-     ```
-
-   - **Whisper** requires the local Whisper model. Run `bash setup-whisper.sh`.
-   - **Whisper + lips** requires both setups.
-
-The release app loads its recognizers from the checkout in Application Support. The DMG app uses an ad-hoc signature.
+On an Apple Silicon Mac with macOS 15 or later, download and open the DMG. Drag **Silent Dictation** into Applications. [GitHub Releases](https://github.com/mahdi-malv/silent-dictation/releases)
 
 ## Use the app
 
@@ -42,19 +13,30 @@ The release app loads its recognizers from the checkout in Application Support. 
 3. Focus a text field and hold **Control–Shift–Space**. Wait for the ready cue, then silently mouth one phrase in **Lips** mode or whisper in **Whisper** mode. In **Whisper + lips** mode, face the camera as you whisper.
 4. Release the shortcut to insert the transcript. If you changed focus, choose **Copy Last Transcript** from the menu.
 
-Use **Settings → Change Shortcut…** to set a different shortcut. If you finish installing models while the app is open, choose **Restart Recognizer**. The app captures only during the hold and processes camera crops and microphone audio in memory. The separate calibration step saves camera clips locally under `.benchmark/`.
+Use **Settings → Change Shortcut…** to set a different shortcut. If the menu reports a missing recognizer, [set up the local models](#set-up-local-models).
 
-## Build from source
+## Set up local models
 
-From your checkout, run:
+The app loads its recognition models from disk. For the release app, download the **Source code (zip)** archive from the same release and extract its contents into `~/Library/Application Support/Silent Dictation`. For a local build, use your existing checkout.
+
+Install `uv` and the Swift toolchain, then run `bash setup-benchmark.sh` from that folder. Finish setup for your mode.
+
+- **Lips**. Install FFmpeg, run `python3 benchmark.py record calibration`, then run `python3 benchmark.py calibrate`. Allow Terminal to use the camera if prompted.
+- **Whisper**. Run `bash setup-whisper.sh`.
+- **Whisper + lips**. Complete both steps above.
+
+If the app is open, choose **Restart Recognizer**. Dictation capture stays in memory on your Mac. Calibration saves its camera clips locally under `.benchmark/`.
+
+## Development
+
+From the project directory, fetch the build dependencies and use the Makefile to build and copy the app to `/Applications`.
 
 ```sh
 bash setup-benchmark.sh --source-only
-make build
-open .build/SilentDictation.app
+make install
 ```
 
-Run the model setup above in the same checkout to use dictation. Use `make install` to build and copy the app to `/Applications`. Set `APPLICATIONS_DIR` to install elsewhere. Local builds use the checkout’s path, so rebuild if you move it. To publish a DMG through GitHub Actions, push a version tag such as `0.2.0` or `v0.2.0`.
+Use `make build` to build the app in `.build/`. Set `APPLICATIONS_DIR` to copy it elsewhere with `make install`. Local builds use the project directory’s path, so rebuild if you move it. To publish a DMG through GitHub Actions, push a version tag such as `0.2.0` or `v0.2.0`.
 
 ## Benchmark lip reading
 
