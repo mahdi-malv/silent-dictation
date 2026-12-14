@@ -82,3 +82,9 @@ If the menu says Whisper is missing, run `bash setup-whisper.sh` and choose **Re
 With camera and microphone access allowed, hold the configured shortcut. Wait for the ready cue, face the camera, and whisper one phrase. Release to insert the transcript.
 
 Both recognizers process the same phrase locally. The app uses the lip reading to replace one low-confidence Whisper word when the rest of the phrase agrees. If only one recognizer returns text, the app uses that result. The camera and microphone stop on release.
+
+## macOS releases
+
+Push a tag such as `0.2.0` or `v0.2.0` to publish a DMG on GitHub Releases. The DMG filename uses the full tag, and the app version uses its numeric part.
+
+The DMG supports Apple Silicon with macOS 15 or later. Drag the app into Applications. For recognition, put a checkout of the tagged source in `~/Library/Application Support/Silent Dictation` and run the setup for your mode there. Lips mode also needs a personal calibration. The app uses an ad-hoc signature.

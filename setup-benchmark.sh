@@ -7,7 +7,11 @@ state="$PWD/.benchmark"
 source="$state/silent-flow"
 revision=44b4f9fdfd7cb5939150a4db3bdcfd840e6f0c42
 
-for command in git curl uv swift; do
+commands=(git)
+if [[ "${1:-}" != --source-only ]]; then
+    commands+=(curl uv swift)
+fi
+for command in "${commands[@]}"; do
     command -v "$command" >/dev/null || { echo "Install $command first." >&2; exit 1; }
 done
 
@@ -19,6 +23,10 @@ if [[ "$(git -C "$source" rev-parse --verify HEAD 2>/dev/null || true)" != "$rev
     echo "Fetching SilentFlow"
     git -C "$source" fetch -q --depth 1 https://github.com/ahosseini06/silent-flow.git "$revision"
     git -C "$source" checkout -q --detach FETCH_HEAD
+fi
+
+if [[ "${1:-}" == --source-only ]]; then
+    exit 0
 fi
 
 echo "Building the video probe"
