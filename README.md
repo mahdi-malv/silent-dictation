@@ -1,90 +1,61 @@
-# Camera-only dictation benchmark
+# Silent Dictation
 
-Measure how well this Mac can transcribe short, silently mouthed English phrases before building the dictation app. Camera clips, transcripts, and model inference stay on the Mac.
+Silent Dictation is a macOS menu bar app that inserts text as you silently mouth words or whisper. Hold a keyboard shortcut to capture a phrase, then release it to insert the transcript into the active text field. Recognition runs on your Mac and works offline after setup.
 
-## Run the baseline
+## Install
 
-From Terminal in this folder on Apple Silicon, with Homebrew FFmpeg and uv installed and the Swift toolchain selected, run:
+Silent Dictation requires an Apple Silicon Mac with macOS 15 or later.
 
-```sh
-python3 benchmark.py record baseline
-bash setup-benchmark.sh
-python3 benchmark.py run baseline
-```
+1. Download the DMG from [GitHub Releases](https://github.com/mahdi-malv/silent-dictation/releases) and drag **Silent Dictation** into Applications.
+2. Clone this repository into `~/Library/Application Support/Silent Dictation` and check out the tag that matches the DMG. For example, for `SilentDictation-0.0.1.dmg`:
 
-Allow camera access if macOS asks. Face the camera in good light. Wait for the ready cue, mouth each phrase silently, and press Return when finished. You can quit and resume recording. Keep each clip under 15 seconds. Use `--device` with a camera index if the default camera is wrong.
+   ```sh
+   git clone --branch 0.0.1 https://github.com/mahdi-malv/silent-dictation.git \
+     "$HOME/Library/Application Support/Silent Dictation"
+   cd "$HOME/Library/Application Support/Silent Dictation"
+   ```
 
-Setup downloads the pinned SilentFlow checkout, the Python runtime and dependencies, and about 1.2 GB of Auto-AVSR and language model files. The recognizer works offline after setup. It runs with SilentFlow’s optional generative correction disabled. [SilentFlow](https://github.com/ahosseini06/silent-flow/tree/44b4f9fdfd7cb5939150a4db3bdcfd840e6f0c42)
+3. Install `uv` and the Swift toolchain. From the checkout, download the local recognition runtime and models:
 
-The result passes if at least 8 of 10 phrases need at most one word edit each and median warm processing time is under three seconds. The timing includes reading the saved clip, tracking and cropping the mouth, resampling, and decoding. See `.benchmark/baseline/report.json` for the individual transcripts and times.
+   ```sh
+   bash setup-benchmark.sh
+   ```
 
-## If accuracy misses the target
+4. Set up the modes you want to use:
 
-```sh
-python3 benchmark.py record calibration
-python3 benchmark.py calibrate
-python3 benchmark.py record retest
-python3 benchmark.py run retest
-```
+   - **Lips** requires a personal calibration. Install FFmpeg, then record the prompts and calibrate. Allow Terminal to use your camera if macOS asks.
 
-Calibration uses 9 phrases for training and 3 for validation. Retest uses 10 different phrases. If calibration is rejected by SilentFlow, retest uses the original model. If the baseline misses only on speed, calibration is not expected to help.
+     ```sh
+     python3 benchmark.py record calibration
+     python3 benchmark.py calibrate
+     ```
 
-All local artifacts are under `.benchmark/`, including the camera clips, logs, calibration data, and reports. The setup is for private, noncommercial evaluation of the pretrained weights.
+   - **Whisper** requires the local Whisper model. Run `bash setup-whisper.sh`.
+   - **Whisper + lips** requires both setups.
 
-## Compare the top five guesses
+The release app loads its recognizers from the checkout in Application Support. The DMG app uses an ad-hoc signature.
 
-After a personal calibration is saved, run `python3 benchmark.py compare` to score both models on the same retest clips. For the original set of clips, run `python3 benchmark.py compare baseline`.
+## Use the app
 
-The `comparison.json` report in each clip folder includes every candidate and its word edit count. Best-of-five uses the known reference to choose the closest candidate. It measures the potential benefit of better ranking and does not change the app build target.
+1. Open **Silent Dictation** in the menu bar and choose a mode under **Settings**.
+2. Choose **Allow Text Insertion** and enable Silent Dictation in **System Settings → Privacy & Security → Accessibility**. Choose **Allow Camera Access** for **Lips**, **Allow Whisper Access** for **Whisper**, or both for **Whisper + lips**.
+3. Focus a text field and hold **Control–Shift–Space**. Wait for the ready cue, then silently mouth one phrase in **Lips** mode or whisper in **Whisper** mode. In **Whisper + lips** mode, face the camera as you whisper.
+4. Release the shortcut to insert the transcript. If you changed focus, choose **Copy Last Transcript** from the menu.
 
-## Retest with clearer mouthing
+Use **Settings → Change Shortcut…** to set a different shortcut. If you finish installing models while the app is open, choose **Restart Recognizer**. The app captures only during the hold and processes camera crops and microphone audio in memory. The separate calibration step saves camera clips locally under `.benchmark/`.
 
-```sh
-python3 benchmark.py record clear &&
-python3 benchmark.py run clear
-```
+## Build from source
 
-The `clear` round repeats the retest phrases with the same model and saves its files separately in `.benchmark/clear/`. Use the same camera, position, and lighting if possible. Open your mouth a little more and form each word clearly while keeping your voice off and your pace comfortable.
-
-## Run the macOS prototype
-
-The clearer-mouthing round reached **9 of 10 phrases within one word edit** with a **1.12-second median**. It repeated the earlier retest phrases.
+From your checkout, run:
 
 ```sh
-bash build-app.sh
+bash setup-benchmark.sh --source-only
+make build
 open .build/SilentDictation.app
 ```
 
-In the menu bar, open **Silent Dictation**. The menu shows which permissions macOS has already granted. Choose **Allow Camera Access** or **Allow Text Insertion** if you still need access. macOS may require enabling the app in **System Settings → Privacy & Security → Accessibility**. If access stops working after rebuilding, grant it again for the new build.
+Run the model setup above in the same checkout to use dictation. Use `make install` to build and copy the app to `/Applications`. Set `APPLICATIONS_DIR` to install elsewhere. Local builds use the checkout’s path, so rebuild if you move it. To publish a DMG through GitHub Actions, push a version tag such as `0.2.0` or `v0.2.0`.
 
-Open **Settings** in the menu to choose **Lips**, **Whisper**, or **Whisper + lips**. Use **Change Shortcut…** to record a new hold shortcut. The default is **Control–Shift–Space**. The app saves the mode and shortcut across launches.
+## Benchmark lip reading
 
-### Lips mode
-
-1. Focus a text field in TextEdit or a browser.
-2. Hold the configured shortcut. Wait for the camera cue, then silently mouth one phrase.
-3. Release to insert the transcript. If you change focus, use **Copy Last Transcript** from the menu.
-
-The app loads the calibrated model from this checkout, uses the camera during the hold, and processes mouth crops in memory. Silent mode can run offline after setup.
-
-Run `make install` to build the app and install it in `/Applications`. Set `APPLICATIONS_DIR` to use a different folder. The app uses the model files in this checkout after installation. If you move the checkout, rebuild and reinstall the app.
-
-### Whisper mode
-
-Choose **Allow Whisper Access** if the menu does not show **Microphone Access Allowed**. Focus a text field and hold the configured shortcut. Wait for the microphone cue, whisper, and release to insert the transcript.
-
-Whisper mode uses the default microphone and runs Whisper large-v3 turbo locally. It works independently of the lip-reading model. The microphone stops on release, and audio stays in memory on the Mac. [Faster Whisper](https://github.com/SYSTRAN/faster-whisper)
-
-If the menu says Whisper is missing, run `bash setup-whisper.sh` and choose **Restart Recognizer**. Setup reuses the model from the local cache when available. Model-loading and inference errors are written to `.benchmark/whisper.log`.
-
-### Whisper + lips mode
-
-With camera and microphone access allowed, hold the configured shortcut. Wait for the ready cue, face the camera, and whisper one phrase. Release to insert the transcript.
-
-Both recognizers process the same phrase locally. The app uses the lip reading to replace one low-confidence Whisper word when the rest of the phrase agrees. If only one recognizer returns text, the app uses that result. The camera and microphone stop on release.
-
-## macOS releases
-
-Push a tag such as `0.2.0` or `v0.2.0` to publish a DMG on GitHub Releases. The DMG filename uses the full tag, and the app version uses its numeric part.
-
-The DMG supports Apple Silicon with macOS 15 or later. Drag the app into Applications. For recognition, put a checkout of the tagged source in `~/Library/Application Support/Silent Dictation` and run the setup for your mode there. Lips mode also needs a personal calibration. The app uses an ad-hoc signature.
+With FFmpeg and the local recognition runtime installed, run `python3 benchmark.py record baseline` and `python3 benchmark.py run baseline` to measure accuracy and processing time on your Mac. Results are in `.benchmark/baseline/report.json`. After calibration, use `retest` in place of `baseline` to record and score a different set of phrases. The pretrained lip-reading weights are for private, noncommercial evaluation.
