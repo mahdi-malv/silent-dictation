@@ -129,7 +129,8 @@ final class DictationModel: ObservableObject {
         let bundle = Bundle.main
         let workspace = (bundle.object(forInfoDictionaryKey: "SilentDictationWorkspace") as? String)
             .map { URL(fileURLWithPath: $0, isDirectory: true) }
-            ?? bundle.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+            ?? FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Library/Application Support/Silent Dictation", isDirectory: true)
         recognizer = LocalRecognizer(workspace: workspace)
         whisperRecognizer = LocalRecognizer(workspace: workspace, kind: .whisper)
     }
