@@ -36,7 +36,7 @@ bash setup-benchmark.sh --source-only
 make install
 ```
 
-Use `make build` to build the app in `.build/`. Set `APPLICATIONS_DIR` to copy it elsewhere with `make install`. Local builds use the project directory’s path, so rebuild if you move it. To publish a DMG through GitHub Actions, push a version tag such as `0.2.0` or `v0.2.0`.
+Use `make build` to build the app in `.build/`. Set `APPLICATIONS_DIR` to copy it elsewhere with `make install`. Local builds use the project directory’s path, so rebuild if you move it.
 
 ## Benchmark lip reading
 
